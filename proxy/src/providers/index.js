@@ -26,6 +26,7 @@ function getProvider(name) {
   if (!factory) {
     const error = new Error(`未知的提供方: ${name}`);
     error.status = 404;
+    error.provider = name;
     throw error;
   }
 

@@ -85,29 +85,4 @@ function buildUpstreamHeaders(req) {
   return headers;
 }
 
-/**
- * 生成「固定 provider + 固定上游路径」的转发处理器，
- * 用于 1:1 镜像某个官方接口（如 DeepSeek 的 POST /chat/completions）。
- *
- * path 可以是字符串，也可以是 (req) => string，用于路径含参数的接口，
- * 如 GET /files/:fileId -> `files/${req.params.fileId}`。
- */
-function createForwardHandler(provider, path) {
-  const resolvePath = typeof path === 'function' ? path : () => path;
-
-  return async function handler(req, res) {
-    const upstreamPath = resolvePath(req);
-
-    const upstream = await forwardService.forward(provider, {
-      method: req.method,
-      path: upstreamPath,
-      query: req.query,
-      body: req.body,
-      headers: buildUpstreamHeaders(req),
-    });
-
-    pipeUpstream(req, res, upstream, { provider, path: upstreamPath });
-  };
-}
-
-module.exports = { forward, createForwardHandler };
+module.exports = { forward, pipeUpstream, buildUpstreamHeaders };

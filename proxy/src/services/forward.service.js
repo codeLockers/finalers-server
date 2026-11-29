@@ -29,4 +29,33 @@ async function forward(providerName, upstreamRequest = {}) {
   });
 }
 
-module.exports = { forward };
+/**
+ * 按「能力」转发：先取该 provider 的能力路径，再拼接子路径转发。
+ *
+ * @param {string} providerName 平台标识，如 'deepseek'
+ * @param {string} capability 能力标识，如 'chat'、'ocr'
+ * @param {{
+ *   method?: string,
+ *   query?: object,
+ *   body?: any,
+ *   headers?: object,
+ *   subPath?: string,
+ * }} [upstreamRequest]
+ * @returns {Promise<Response>} 原始上游响应
+ */
+async function forwardCapability(providerName, capability, upstreamRequest = {}) {
+  const provider = getProvider(providerName);
+  const basePath = provider.resolveEndpoint(capability);
+  const subPath = upstreamRequest.subPath
+    ? `/${String(upstreamRequest.subPath).replace(/^\/+/, '')}`
+    : '';
+
+  return provider.forward(`${basePath}${subPath}`, {
+    method: upstreamRequest.method,
+    query: upstreamRequest.query,
+    body: upstreamRequest.body,
+    headers: upstreamRequest.headers,
+  });
+}
+
+module.exports = { forward, forwardCapability };

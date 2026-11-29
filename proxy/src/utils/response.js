@@ -17,4 +17,13 @@ function fail(code = 500, message = 'Internal Server Error', data = null) {
   return { code, message, data };
 }
 
-module.exports = { success, fail };
+/**
+ * 统一网关错误结构（/v1）：{ error: { type, message, code, provider } }。
+ *
+ * 与业务接口的 { code, message, data } 区分；供应商差异由 `provider` 标识。
+ */
+function gatewayError({ type = 'error', message = '', code = 500, provider = null } = {}) {
+  return { error: { type, message, code, provider } };
+}
+
+module.exports = { success, fail, gatewayError };

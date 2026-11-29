@@ -30,37 +30,35 @@
 
 ### 1.2 转发接口的响应（透传）
 
-`/api/proxy/*` 下的通用转发接口，以及`/deepseek` 前缀下的 **1:1 镜像接口**（如
-`/deepseek/chat/completions`、`/deepseek/responses`）**不套用** 上面的统一结构，而是把上游响应
-**状态码、响应头、响应体原样返回**（见接口 4、5、6、7、8）。
+`/api/proxy/*` 下的通用转发接口（**仅开发环境启用**）**不套用** 上面的统一结构，而是把上游响应
+**状态码、响应头、响应体原样返回**。`/v1/*` 统一网关接口使用另一套稳定契约：
+JSON / SSE 响应补充 `provider` 字段，错误统一为 `{ error: { ... } }`（见接口 4、5）。
 
 ---
 
 ## 2. 接口清单
 
-| 方法   | 路径                                | 作用                                       | 响应风格               |
-| ------ | ----------------------------------- | ------------------------------------------ | ---------------------- |
-| GET    | `/health`                         | 健康检查                                   | 统一结构               |
-| GET    | `/api/test/ping`                  | 联调/连通性测试，回显请求 + 假数据         | 统一结构               |
-| ALL    | `/api/proxy/:provider/*rest`      | 透明转发到上游平台 API（如 DeepSeek）      | 原样透传               |
-| POST   | `/deepseek/chat/completions`      | 对话补全（1:1 镜像官方）                   | 原样透传（JSON / SSE） |
-| POST   | `/deepseek/responses`             | Responses API（1:1 镜像官方）              | 原样透传（JSON / SSE） |
-| POST   | `/deepseek/anthropic/v1/messages` | Messages API（Anthropic 兼容）             | 原样透传（JSON / SSE） |
-| POST   | `/deepseek/beta/completions`      | FIM 补全（Beta）                           | 原样透传（JSON / SSE） |
-| GET    | `/deepseek/models`                | 获取模型列表                               | 原样透传（JSON）       |
-| GET    | `/deepseek/user/balance`          | 查询账户余额                               | 原样透传（JSON）       |
-| POST   | `/deepseek/files`                 | 上传文件（multipart）                      | 原样透传（JSON）       |
-| GET    | `/deepseek/files`                 | 列出文件                                   | 原样透传（JSON）       |
-| GET    | `/deepseek/files/:fileId`         | 查询文件                                   | 原样透传（JSON）       |
-| DELETE | `/deepseek/files/:fileId`         | 删除文件                                   | 原样透传（JSON）       |
-| POST   | `/deepseek/v1/tools/search`       | 网页搜索                                   | 原样透传（JSON）       |
-| POST   | `/deepseek/v1/tools/fetch`        | 网页抓取                                   | 原样透传（JSON）       |
-| POST   | `/deepseek/v1/tools/ocr`          | OCR（multipart）                           | 原样透传（JSON）       |
-| POST   | `/deepseek/v1/tools/tts`          | 语音合成                                   | 原样透传（二进制音频） |
-| POST   | `/deepseek/v1/tools/asr`          | 语音识别（multipart）                      | 原样透传（JSON）       |
-| GET    | `/api/models`                     | AI 模型列表（`ai_models.json`）          | 统一结构               |
-| GET    | `/api/models/mirrors`             | 模型镜像列表（`ai_model_mirrors.json`）  | 统一结构               |
-| GET    | `/api/models/required-resources`  | 必选资源（`ai_required_resources.json`） | 统一结构               |
+| 方法                | 路径                                 | 作用                                                        | 响应风格               |
+| ------------------- | ------------------------------------ | ----------------------------------------------------------- | ---------------------- |
+| GET                 | `/health`                          | 健康检查                                                    | 统一结构               |
+| GET                 | `/api/test/ping`                   | 联调/连通性测试，回显请求 + 假数据                          | 统一结构               |
+| ALL                 | `/api/proxy/:provider/*rest`       | 透明转发到上游平台 API（如 DeepSeek，**仅开发环境**） | 原样透传               |
+| GET                 | `/api/models`                      | AI 模型列表（`ai_models.json`）                           | 统一结构               |
+| GET                 | `/api/models/mirrors`              | 模型镜像列表（`ai_model_mirrors.json`）                   | 统一结构               |
+| GET                 | `/api/models/required-resources`   | 必选资源（`ai_required_resources.json`）                  | 统一结构               |
+| POST                | `/v1/chat/completions`             | 统一对话补全                                                | 归一化（JSON / SSE + provider） |
+| POST                | `/v1/responses`                    | 统一 Responses API                                          | 归一化（JSON / SSE + provider） |
+| POST                | `/v1/messages`                     | 统一 Messages API（Anthropic 兼容）                         | 归一化（JSON / SSE + provider） |
+| POST                | `/v1/beta/completions`             | 统一 FIM 补全（Beta）                                       | 归一化（JSON / SSE + provider） |
+| POST                | `/v1/embeddings`                   | 统一向量嵌入                                                | 归一化（JSON + provider）       |
+| GET                 | `/v1/models`                       | 统一模型列表                                                | 归一化（JSON + provider）       |
+| GET                 | `/v1/user/balance`                 | 统一账户余额                                                | 归一化（JSON + provider）       |
+| POST/GET/GET/DELETE | `/v1/files`、`/v1/files/:fileId` | 统一 Files API                                              | 归一化（JSON + provider）       |
+| POST                | `/v1/tools/search`                 | 统一网页搜索                                                | 归一化（JSON + provider）       |
+| POST                | `/v1/tools/fetch`                  | 统一网页抓取                                                | 归一化（JSON + provider）       |
+| POST                | `/v1/ocr`                          | 统一 OCR（multipart）                                       | 归一化（JSON + provider）       |
+| POST                | `/v1/audio/transcriptions`         | 统一语音识别（multipart）                                   | 归一化（JSON + provider）       |
+| POST                | `/v1/audio/speech`                 | 统一语音合成                                                | 归一化（二进制 + 响应头） |
 
 ---
 
@@ -187,6 +185,9 @@ curl http://localhost:3000/api/models/required-resources
 
 ### 4.1 通用转发
 
+> **仅开发环境启用**：由 `ENABLE_RAW_PROXY` 控制，默认在 `NODE_ENV=development`
+> 时开启；生产环境访问会返回 404。需要临时开启时设置 `ENABLE_RAW_PROXY=true`。
+
 - **方法与路径**：`ALL /api/proxy/:provider/*rest`
 - **支持方法**：`GET` / `POST` / `PUT` / `PATCH` / `DELETE` / `HEAD` / `OPTIONS`
 - **作用**：把请求原样转发到指定平台的**上游 API**，并把上游响应原样返回
@@ -261,221 +262,118 @@ curl -X POST http://localhost:3000/api/proxy/deepseek/chat/completions \
 
 ---
 
-## 5. 对话补全（Chat Completions）
+## 5. 统一网关接口（/v1）
 
-与 DeepSeek 官方 `POST /chat/completions` **1:1 对应**：请求体、响应（普通 JSON / SSE 流式）
-完全一致，可直接参考官方文档中的 `CreateChatCompletionRequest` / `CreateChatCompletionResponse`。
+对外暴露的是**能力接口**，与具体供应商解耦：服务端根据请求选择 provider，
+再转发到该供应商对应的上游路径。后续更换模型供应商（如从 DeepSeek 换成火山）时，
+只需新增 provider 适配器，**客户端无需改动**。
 
-- **方法与路径**：`POST /deepseek/chat/completions`（本服务 `/deepseek` 前缀，镜像官方路径）
-- **转发目标**：`https://api.deepseek.com/chat/completions`
-- **鉴权**：服务端自动注入 `Authorization: Bearer <DEEPSEEK_API_KEY>`，客户端无需传 key。
-- **请求体**：与官方完全一致（`model`、`messages` 必填；`stream`、`temperature`、`tools`、
-  `response_format`、`thinking`、`reasoning_effort` 等可选参数一律原样透传）。
-- **响应**：
-  - `stream` 为 `false` / 省略 → `application/json`，返回 `chat.completion` 对象（原样）。
-  - `stream` 为 `true` → `text/event-stream`，逐块透传，以 `data: [DONE]` 结尾（原样）。
-  - **不套用** `{ code, message, data }`。
+### 5.1 渠道选择
 
-> 等价写法：`POST /api/proxy/deepseek/chat/completions`（通用转发路由）行为完全相同。
-> 用 OpenAI 兼容 SDK 时，把 `base_url` 设为 `http://<host>:3000/deepseek` 即可。
+优先级：
 
-### 示例：非流式
+```
+provider 参数 > 模型前缀 provider/model > 模型别名 > 默认提供方（DEFAULT_PROVIDER，默认 deepseek）
+```
+
+`provider` 可以放在：
+
+| 位置      | 示例                                                |
+| --------- | --------------------------------------------------- |
+| Query     | `GET /v1/models?provider=deepseek`                |
+| Header    | `X-Provider: deepseek`                            |
+| JSON Body | `{ "provider": "deepseek", "model": "...", ... }` |
+
+- `provider` 是网关控制字段，转发上游前会从 query / body 中移除。
+- **模型前缀**：`{ "model": "deepseek/deepseek-flash" }` 会路由到 `deepseek`，并改写为 `deepseek-flash`。
+- **模型别名**：通过 `.env` 的 `MODEL_ALIASES` 配置，如
+  `MODEL_ALIASES='{"my-chat":{"provider":"deepseek","model":"deepseek-flash"}}'`。
+- 未指定且无法推断时使用 `DEFAULT_PROVIDER`。
+- multipart 请求（Files / OCR / ASR）没有 JSON body，请用 query 或 `X-Provider` 指定渠道。
+
+### 5.2 能力清单
+
+| 方法                | 路径                                 | 能力                           | DeepSeek 上游              |
+| ------------------- | ------------------------------------ | ------------------------------ | -------------------------- |
+| POST                | `/v1/chat/completions`             | 对话补全                       | `/chat/completions`      |
+| POST                | `/v1/responses`                    | Responses API                  | `/responses`             |
+| POST                | `/v1/messages`                     | Messages API（Anthropic 兼容） | `/anthropic/v1/messages` |
+| POST                | `/v1/beta/completions`             | FIM 补全（Beta）               | `/beta/completions`      |
+| POST                | `/v1/embeddings`                   | 向量嵌入                       | `/embeddings`            |
+| GET                 | `/v1/models`                       | 模型列表                       | `/models`                |
+| GET                 | `/v1/user/balance`                 | 账户余额                       | `/user/balance`          |
+| POST/GET/GET/DELETE | `/v1/files`、`/v1/files/:fileId` | Files API                      | `/files`                 |
+| POST                | `/v1/tools/search`                 | 网页搜索                       | `/v1/tools/search`       |
+| POST                | `/v1/tools/fetch`                  | 网页抓取                       | `/v1/tools/fetch`        |
+| POST                | `/v1/ocr`                          | OCR（multipart）               | `/v1/tools/ocr`          |
+| POST                | `/v1/audio/transcriptions`         | 语音识别（multipart）          | `/v1/tools/asr`          |
+| POST                | `/v1/audio/speech`                 | 语音合成（返回音频）           | `/v1/tools/tts`          |
+
+> 响应经过**归一化**：JSON / SSE 补充 `provider` 字段，错误统一为
+> `{ error: { type, message, code, provider } }`；二进制音频（TTS）原样返回并附加
+> `X-Provider` / `X-Model` 头。供应商不支持某能力时返回 `501`。
+
+### 5.3 响应统一
+
+无论上游是哪家供应商，`/v1/*` 的响应都遵循统一约定：
+
+- **JSON**：保留上游字段，顶层补充 `provider`；同时返回响应头
+  `X-Provider: <provider>`、`X-Model: <model>`（若有）和 `X-Request-Id`。
+- **SSE**：逐行改写 `data:` JSON，补充 `provider`；`event:` / `id:` / `[DONE]` 等行保持不变。
+- **错误**：统一为
+
+  ```json
+  { "error": { "type": "authentication_error", "message": "...", "code": 401, "provider": "deepseek" } }
+  ```
+
+  网关自身错误也使用该结构：未知 provider 为 `unknown_provider`，
+  能力不支持为 `unsupported_capability`，上游不可达为 `upstream_unreachable`。
+- **二进制音频（TTS）**：原样返回音频流，附加 `X-Provider` / `X-Model` 响应头。
+
+> 供应商特有的字段会**原样保留**（只做新增，不丢弃）；客户端只需依赖上面的统一字段。
+> 如需完全原始的上游响应，请使用 `/api/proxy/:provider/*rest`。
+
+### 5.4 示例
 
 ```bash
-curl http://localhost:3000/deepseek/chat/completions \
+# 默认渠道
+curl http://localhost:3000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{
-    "model": "deepseek-flash",
-    "messages": [{"role": "user", "content": "Say hello."}],
-    "max_tokens": 32,
-    "temperature": 0,
-    "stream": false
-  }'
-```
+  -d '{"model":"deepseek-flash","messages":[{"role":"user","content":"Say hello."}]}'
 
-响应（结构见官方 `CreateChatCompletionResponse`）：
+# 显式渠道
+curl "http://localhost:3000/v1/models?provider=deepseek"
 
-```json
-{
-  "id": "88beaa90-17fd-45fc-939c-2ef75e2d913c",
-  "object": "chat.completion",
-  "created": 1793084842,
-  "model": "deepseek-flash",
-  "choices": [
-    {
-      "index": 0,
-      "message": { "role": "assistant", "content": "Hello! 👋 How can I help you today?" },
-      "logprobs": null,
-      "finish_reason": "stop"
-    }
-  ],
-  "usage": { "prompt_tokens": 7, "completion_tokens": 11, "total_tokens": 18 },
-  "system_fingerprint": "e72d3c7f663d3e1383b00b3884cb4501"
-}
-```
-
-### 示例：流式
-
-```bash
-curl -N http://localhost:3000/deepseek/chat/completions \
+# 模型前缀
+curl http://localhost:3000/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -d '{
-    "model": "deepseek-flash",
-    "messages": [{"role": "user", "content": "Say hello."}],
-    "stream": true
-  }'
+  -d '{"model":"deepseek/deepseek-flash","messages":[{"role":"user","content":"hi"}]}'
+
+# 流式
+curl -N http://localhost:3000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model":"deepseek-flash","messages":[{"role":"user","content":"hi"}],"stream":true}'
+
+# 文件上传
+curl http://localhost:3000/v1/files \
+  -F purpose=user_data \
+  -F file=@./demo.pdf
+
+# 语音合成
+curl http://localhost:3000/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"text":"你好","voice_id":"stella","format":"wav"}' \
+  -o out.wav
 ```
 
-返回 `text/event-stream`，每行一个 chunk，最后一行 `data: [DONE]`：
-
-```
-data: {"id":"...","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
-
-data: {"id":"...","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}
-
-...
-
-data: [DONE]
-```
-
+> OpenAI 兼容 SDK 把 `base_url` 设为 `http://<host>:3000/v1` 即可；
+> Anthropic SDK 把 `ANTHROPIC_BASE_URL` 设为 `http://<host>:3000` 即可。
 > 请求体上限由 `BODY_LIMIT`（默认 `25mb`）控制；上游超时由 `UPSTREAM_TIMEOUT_MS`
 > （默认 `300000`，设为 `0` 表示不超时）控制。
 
 ---
 
-## 6. Responses / Messages / FIM 补全
-
-以下接口均与官方 **1:1 对应**：请求体、响应（普通 JSON / SSE 流式）完全一致，
-服务端仅负责拼接上游地址并注入鉴权头，**不套用** `{ code, message, data }`。
-
-### 6.1 Responses API
-
-- **方法与路径**：`POST /deepseek/responses`
-- **转发目标**：`https://api.deepseek.com/responses`
-- **请求体**：与官方 `CreateResponseRequest` 一致（`model` 必填；`input` / `instructions`
-  至少一个；`tools`、`reasoning`、`stream`、`text`、`safety_check` 等原样透传）。
-- **响应**：
-  - `stream` 为 `false` / 省略 → `application/json`，返回 `object: "response"` 对象。
-  - `stream` 为 `true` → `text/event-stream`，事件与官方一致，以
-    `response.completed` / `response.incomplete` / `response.failed` 结束。
-
-```bash
-curl http://localhost:3000/deepseek/responses \
-  -H "Content-Type: application/json" \
-  -d '{"model": "deepseek-flash", "input": "Say hello."}'
-```
-
-### 6.2 Messages API（Anthropic 兼容）
-
-- **方法与路径**：`POST /deepseek/anthropic/v1/messages`
-- **转发目标**：`https://api.deepseek.com/anthropic/v1/messages`
-- **请求体 / 响应**：与官方 `message` 对象一致；`stream: true` 时为 SSE
-  （`message_start` → `content_block_delta` → `message_delta` → `message_stop`）。
-- **鉴权**：服务端以 `Authorization: Bearer <DEEPSEEK_API_KEY>` 注入；客户端的
-  `x-api-key` 不会透传（官方两者都接受）。
-- **SDK**：使用 Anthropic SDK 时把 `ANTHROPIC_BASE_URL` 设为
-  `http://<host>:3000/deepseek/anthropic` 即可。
-
-### 6.3 FIM 补全（Beta）
-
-- **方法与路径**：`POST /deepseek/beta/completions`
-- **转发目标**：`https://api.deepseek.com/beta/completions`
-- **请求体**：`model`、`prompt` 必填；`echo`、`suffix`、`max_tokens`、`stream`、
-  `logprobs` 等原样透传。
-- **响应**：非流式 JSON / 流式 SSE，均原样透传，以 `data: [DONE]` 结束。
-
----
-
-## 7. 模型与账户
-
-### 7.1 获取模型列表
-
-- **方法与路径**：`GET /deepseek/models`
-- **转发目标**：`https://api.deepseek.com/models`
-- **响应**：`{ "object": "list", "data": [ { "id": "...", "object": "model", "owned_by": "..." } ] }`（原样）。
-- **等价写法**：`GET /api/proxy/deepseek/models`。
-
-### 7.2 查询账户余额
-
-- **方法与路径**：`GET /deepseek/user/balance`
-- **转发目标**：`https://api.deepseek.com/user/balance`
-- **响应**：`{ "is_available": true, "balance_infos": [ { "currency": "CNY", "total_balance": "...", "granted_balance": "...", "topped_up_balance": "..." } ] }`（原样）。
-
-```bash
-curl http://localhost:3000/deepseek/user/balance
-```
-
----
-
-## 8. Files 与工具
-
-> 这些接口的请求体多为 `multipart/form-data`（服务端保留原始字节与 boundary 直接透传）
-> 或 JSON，响应为 JSON 或二进制音频，均原样透传，不套用统一结构。
-
-### 8.1 Files API
-
-| 方法   | 本服务路径                  | 转发目标           | 请求体 / 参数                                                                                               |
-| ------ | --------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| POST   | `/deepseek/files`         | `/files`         | `multipart/form-data`：`purpose`、`file`，可选 `expires_after[anchor]` / `expires_after[seconds]` |
-| GET    | `/deepseek/files`         | `/files`         | Query：`after`、`limit`、`order`、`purpose`                                                         |
-| GET    | `/deepseek/files/:fileId` | `/files/:fileId` | 路径参数 `fileId`                                                                                         |
-| DELETE | `/deepseek/files/:fileId` | `/files/:fileId` | 路径参数 `fileId`                                                                                         |
-
-```bash
-# 上传
-curl http://localhost:3000/deepseek/files \
-  -F purpose=user_data \
-  -F file=@./demo.pdf
-
-# 列出 / 查询 / 删除
-curl "http://localhost:3000/deepseek/files?limit=10&order=desc"
-curl http://localhost:3000/deepseek/files/file-api-xxxx
-curl -X DELETE http://localhost:3000/deepseek/files/file-api-xxxx
-```
-
-### 8.2 工具
-
-| 方法 | 本服务路径                    | 转发目标             | 请求体                                                                 | 响应                                        |
-| ---- | ----------------------------- | -------------------- | ---------------------------------------------------------------------- | ------------------------------------------- |
-| POST | `/deepseek/v1/tools/search` | `/v1/tools/search` | JSON：`query` 必填，`count`、`need_content`、`localization` 等 | JSON                                        |
-| POST | `/deepseek/v1/tools/fetch`  | `/v1/tools/fetch`  | JSON：`url` 必填                                                     | JSON                                        |
-| POST | `/deepseek/v1/tools/ocr`    | `/v1/tools/ocr`    | `multipart/form-data`：`file`、`purpose`                         | JSON                                        |
-| POST | `/deepseek/v1/tools/tts`    | `/v1/tools/tts`    | JSON：`text` 必填，`voice_id`、`format`、`filter_markdown`     | 二进制音频（`audio/wav` / `audio/pcm`） |
-| POST | `/deepseek/v1/tools/asr`    | `/v1/tools/asr`    | `multipart/form-data`：`file`                                      | JSON                                        |
-
-```bash
-# 网页搜索
-curl http://localhost:3000/deepseek/v1/tools/search \
-  -H "Content-Type: application/json" \
-  -d '{"query": "DeepSeek API", "count": 5}'
-
-# 网页抓取
-curl http://localhost:3000/deepseek/v1/tools/fetch \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://api-docs.deepseek.com/"}'
-
-# OCR
-curl http://localhost:3000/deepseek/v1/tools/ocr \
-  -F purpose=text_recognition \
-  -F file=@./scan.png
-
-# 语音合成（响应为音频二进制）
-curl http://localhost:3000/deepseek/v1/tools/tts \
-  -H "Content-Type: application/json" \
-  -d '{"text": "你好，世界", "voice_id": "stella", "format": "wav"}' \
-  -o out.wav
-
-# 语音识别
-curl http://localhost:3000/deepseek/v1/tools/asr \
-  -F file=@./speech.wav
-```
-
-> 请求体上限由 `BODY_LIMIT`（默认 `25mb`）控制，上传文件 / 音频时可按需调大；
-> 上游超时由 `UPSTREAM_TIMEOUT_MS`（默认 `300000`，设为 `0` 表示不超时）控制。
-
----
-
-## 9. 启动
+## 6. 启动
 
 ```bash
 cd proxy

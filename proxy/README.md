@@ -1,7 +1,8 @@
 # proxy
 
 Express API proxy that serves AI model metadata (from `resources/jsons/`)
-and forwards requests to the upstream DeepSeek API.
+and exposes a provider-agnostic gateway (`/v1/*`) for upstream AI APIs
+(DeepSeek by default).
 
 > 接口文档：[docs/API.md](docs/API.md)
 
@@ -36,10 +37,11 @@ business logic; services never touch `req`/`res`.
 - `src/providers/<platform>.provider.js` — 各平台实现，如 `deepseek.provider.js`
 - `src/providers/index.js` — 注册表，`getProvider(name)` 按标识取实例（未知返回 404）
 - `src/services/forward.service.js` — 与平台无关的转发编排
-- 路由：`ALL /api/proxy/:provider/*rest`（如 `POST /api/proxy/deepseek/chat/completions`）
-- 1:1 镜像：`/deepseek` 前缀下的 DeepSeek 官方接口，如 `/deepseek/chat/completions`、
-  `/deepseek/responses`、`/deepseek/anthropic/v1/messages`、`/deepseek/beta/completions`、
-  `/deepseek/models`、`/deepseek/user/balance`、`/deepseek/files`、`/deepseek/v1/tools/*`
+- 路由：`ALL /api/proxy/:provider/*rest`（如 `POST /api/proxy/deepseek/chat/completions`，
+  **仅开发环境启用**，由 `ENABLE_RAW_PROXY` 控制）
+- 统一网关：`/v1/*` 能力接口（`/v1/chat/completions`、`/v1/ocr`、`/v1/files` 等），
+  通过 `provider` 参数 / 模型前缀 / 别名 / 默认提供方选择上游；响应统一补充 `provider`，
+  错误统一为 `{ error: { type, message, code, provider } }`，客户端与供应商解耦
   （见 [docs/API.md](docs/API.md)）
 
 新增平台：新建 `<name>.provider.js` 继承 `BaseProvider`，在 `providers/index.js` 注册一行即可。

@@ -41,6 +41,26 @@ const DROPPED_RESPONSE_HEADERS = new Set([
  * providers/index.js 注册即可，路由与转发服务无需改动。
  */
 class BaseProvider {
+  /**
+   * 能力 -> 上游相对路径。子类按平台覆盖。
+   * 新增能力时只需在子类补充映射，路由 / 控制器无需改动。
+   */
+  endpoints = {
+    chat: 'chat/completions',
+    embeddings: 'embeddings',
+    responses: 'responses',
+    messages: 'messages',
+    fim: 'completions',
+    models: 'models',
+    balance: 'balance',
+    files: 'files',
+    ocr: 'ocr',
+    asr: 'audio/transcriptions',
+    tts: 'audio/speech',
+    search: 'tools/search',
+    fetch: 'tools/fetch',
+  };
+
   constructor({
     name,
     baseUrl,
@@ -56,6 +76,48 @@ class BaseProvider {
     this.apiKey = apiKey;
     this.defaultHeaders = defaultHeaders;
     this.timeoutMs = timeoutMs;
+  }
+
+  /** 返回能力对应的上游相对路径；未声明能力时抛 501。 */
+  resolveEndpoint(capability) {
+    const path = this.endpoints[capability];
+    if (!path) {
+      const error = new AppError(`[${this.name}] 不支持能力: ${capability}`, 501);
+      error.provider = this.name;
+      throw error;
+    }
+    return path;
+  }
+
+  /**
+   * 归一化 JSON 响应：默认原样返回并补充 `provider` 字段。
+   * 子类可按能力覆盖（如把某供应商的 OCR / ASR 结构映射为统一结构）。
+   */
+  normalizeResponse(capability, json) {
+    if (json === null || typeof json !== 'object' || Array.isArray(json)) {
+      return json;
+    }
+    return { ...json, provider: this.name };
+  }
+
+  /** 归一化 SSE 事件中的 data（已 JSON.parse）。默认复用 JSON 归一化。 */
+  normalizeStreamEvent(capability, data) {
+    return this.normalizeResponse(capability, data);
+  }
+
+  /** 归一化上游错误体为统一结构：{ error: { type, message, code, provider } }。 */
+  normalizeError(capability, status, json) {
+    const body = json && typeof json === 'object' ? json : {};
+    const source = body.error && typeof body.error === 'object' ? body.error : body;
+
+    return {
+      error: {
+        type: source.type || 'upstream_error',
+        message: source.message || `上游返回 HTTP ${status}`,
+        code: source.code ?? status,
+        provider: this.name,
+      },
+    };
   }
 
   /** 构造发往上游的请求头（鉴权等）。子类可覆盖以适配不同平台。 */
@@ -118,9 +180,11 @@ class BaseProvider {
     try {
       return await fetch(url, init);
     } catch (err) {
-      throw new AppError(`[${this.name}] 上游请求失败: ${err.message}`, 502, {
+      const error = new AppError(`[${this.name}] 上游请求失败: ${err.message}`, 502, {
         cause: err,
       });
+      error.provider = this.name;
+      throw error;
     }
   }
 

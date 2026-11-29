@@ -5,7 +5,7 @@ const cors = require('cors');
 
 const config = require('./config');
 const routes = require('./routes');
-const deepseekRoute = require('./routes/deepseek.route');
+const gatewayRoute = require('./routes/gateway.route');
 const requestId = require('./middlewares/request-id');
 const requestLogger = require('./middlewares/request-logger');
 const notFound = require('./middlewares/not-found');
@@ -32,7 +32,7 @@ function createApp() {
   app.get('/health', (req, res) => res.json(success({ status: 'ok' })));
 
   // Feature routes
-  app.use('/deepseek', deepseekRoute); // DeepSeek 官方 API 1:1 镜像（/deepseek/chat/completions 等）
+  app.use('/v1', gatewayRoute); // 统一网关（能力接口，与供应商解耦）
   app.use(routes);
 
   // 404 + centralized error handling (must be registered last)
