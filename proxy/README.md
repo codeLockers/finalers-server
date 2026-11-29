@@ -1,7 +1,7 @@
 # proxy
 
-Express API proxy that serves AI model metadata (from the repository-level
-`ai/` folder) and forwards requests to the upstream DeepSeek API.
+Express API proxy that serves AI model metadata (from `resources/jsons/`)
+and forwards requests to the upstream DeepSeek API.
 
 > 接口文档：[docs/API.md](docs/API.md)
 
@@ -37,9 +37,10 @@ business logic; services never touch `req`/`res`.
 - `src/providers/index.js` — 注册表，`getProvider(name)` 按标识取实例（未知返回 404）
 - `src/services/forward.service.js` — 与平台无关的转发编排
 - 路由：`ALL /api/proxy/:provider/*rest`（如 `POST /api/proxy/deepseek/chat/completions`）
-- 1:1 镜像：根路径下的 DeepSeek 官方接口，如 `/chat/completions`、`/responses`、
-  `/anthropic/v1/messages`、`/beta/completions`、`/models`、`/user/balance`、
-  `/files`、`/v1/tools/*`（见 [docs/API.md](docs/API.md)）
+- 1:1 镜像：`/deepseek` 前缀下的 DeepSeek 官方接口，如 `/deepseek/chat/completions`、
+  `/deepseek/responses`、`/deepseek/anthropic/v1/messages`、`/deepseek/beta/completions`、
+  `/deepseek/models`、`/deepseek/user/balance`、`/deepseek/files`、`/deepseek/v1/tools/*`
+  （见 [docs/API.md](docs/API.md)）
 
 新增平台：新建 `<name>.provider.js` 继承 `BaseProvider`，在 `providers/index.js` 注册一行即可。
 

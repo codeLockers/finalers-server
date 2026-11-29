@@ -8,11 +8,22 @@ const { success } = require('../utils/response');
  * shape the response. Keep transport concerns here, not in services.
  */
 
+/** GET /api/models -> ai_models.json 的 data */
 async function list(req, res) {
   const models = await modelsService.listModels();
   res.json(success(models));
 }
 
-// TODO: add more handlers (listMirrors, listRequiredResources, ...)
+/** GET /api/models/mirrors -> ai_model_mirrors.json 的 data */
+async function listMirrors(req, res) {
+  const mirrors = await modelsService.listMirrors();
+  res.json(success(mirrors));
+}
 
-module.exports = { list };
+/** GET /api/models/required-resources -> ai_required_resources.json 的 data */
+async function listRequiredResources(req, res) {
+  const resources = await modelsService.listRequiredResources();
+  res.json(success(resources));
+}
+
+module.exports = { list, listMirrors, listRequiredResources };

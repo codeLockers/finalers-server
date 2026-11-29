@@ -32,7 +32,7 @@ function createApp() {
   app.get('/health', (req, res) => res.json(success({ status: 'ok' })));
 
   // Feature routes
-  app.use(deepseekRoute); // DeepSeek 官方 API 1:1 镜像（/chat/completions 等）
+  app.use('/deepseek', deepseekRoute); // DeepSeek 官方 API 1:1 镜像（/deepseek/chat/completions 等）
   app.use(routes);
 
   // 404 + centralized error handling (must be registered last)

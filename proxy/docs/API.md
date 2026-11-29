@@ -30,35 +30,37 @@
 
 ### 1.2 转发接口的响应（透传）
 
-`/api/proxy/*` 下的通用转发接口，以及根路径下的 **1:1 镜像接口**（如
-`/chat/completions`、`/responses`）**不套用** 上面的统一结构，而是把上游响应
+`/api/proxy/*` 下的通用转发接口，以及`/deepseek` 前缀下的 **1:1 镜像接口**（如
+`/deepseek/chat/completions`、`/deepseek/responses`）**不套用** 上面的统一结构，而是把上游响应
 **状态码、响应头、响应体原样返回**（见接口 4、5、6、7、8）。
 
 ---
 
 ## 2. 接口清单
 
-| 方法 | 路径 | 作用 | 响应风格 |
-|------|------|------|----------|
-| GET | `/health` | 健康检查 | 统一结构 |
-| GET | `/api/test/ping` | 联调/连通性测试，回显请求 + 假数据 | 统一结构 |
-| ALL | `/api/proxy/:provider/*rest` | 透明转发到上游平台 API（如 DeepSeek） | 原样透传 |
-| POST | `/chat/completions` | 对话补全（1:1 镜像官方） | 原样透传（JSON / SSE） |
-| POST | `/responses` | Responses API（1:1 镜像官方） | 原样透传（JSON / SSE） |
-| POST | `/anthropic/v1/messages` | Messages API（Anthropic 兼容） | 原样透传（JSON / SSE） |
-| POST | `/beta/completions` | FIM 补全（Beta） | 原样透传（JSON / SSE） |
-| GET | `/models` | 获取模型列表 | 原样透传（JSON） |
-| GET | `/user/balance` | 查询账户余额 | 原样透传（JSON） |
-| POST | `/files` | 上传文件（multipart） | 原样透传（JSON） |
-| GET | `/files` | 列出文件 | 原样透传（JSON） |
-| GET | `/files/:fileId` | 查询文件 | 原样透传（JSON） |
-| DELETE | `/files/:fileId` | 删除文件 | 原样透传（JSON） |
-| POST | `/v1/tools/search` | 网页搜索 | 原样透传（JSON） |
-| POST | `/v1/tools/fetch` | 网页抓取 | 原样透传（JSON） |
-| POST | `/v1/tools/ocr` | OCR（multipart） | 原样透传（JSON） |
-| POST | `/v1/tools/tts` | 语音合成 | 原样透传（二进制音频） |
-| POST | `/v1/tools/asr` | 语音识别（multipart） | 原样透传（JSON） |
-| GET | `/api/models` | 模型元数据（**预留，未实现**） | — |
+| 方法   | 路径                                | 作用                                       | 响应风格               |
+| ------ | ----------------------------------- | ------------------------------------------ | ---------------------- |
+| GET    | `/health`                         | 健康检查                                   | 统一结构               |
+| GET    | `/api/test/ping`                  | 联调/连通性测试，回显请求 + 假数据         | 统一结构               |
+| ALL    | `/api/proxy/:provider/*rest`      | 透明转发到上游平台 API（如 DeepSeek）      | 原样透传               |
+| POST   | `/deepseek/chat/completions`      | 对话补全（1:1 镜像官方）                   | 原样透传（JSON / SSE） |
+| POST   | `/deepseek/responses`             | Responses API（1:1 镜像官方）              | 原样透传（JSON / SSE） |
+| POST   | `/deepseek/anthropic/v1/messages` | Messages API（Anthropic 兼容）             | 原样透传（JSON / SSE） |
+| POST   | `/deepseek/beta/completions`      | FIM 补全（Beta）                           | 原样透传（JSON / SSE） |
+| GET    | `/deepseek/models`                | 获取模型列表                               | 原样透传（JSON）       |
+| GET    | `/deepseek/user/balance`          | 查询账户余额                               | 原样透传（JSON）       |
+| POST   | `/deepseek/files`                 | 上传文件（multipart）                      | 原样透传（JSON）       |
+| GET    | `/deepseek/files`                 | 列出文件                                   | 原样透传（JSON）       |
+| GET    | `/deepseek/files/:fileId`         | 查询文件                                   | 原样透传（JSON）       |
+| DELETE | `/deepseek/files/:fileId`         | 删除文件                                   | 原样透传（JSON）       |
+| POST   | `/deepseek/v1/tools/search`       | 网页搜索                                   | 原样透传（JSON）       |
+| POST   | `/deepseek/v1/tools/fetch`        | 网页抓取                                   | 原样透传（JSON）       |
+| POST   | `/deepseek/v1/tools/ocr`          | OCR（multipart）                           | 原样透传（JSON）       |
+| POST   | `/deepseek/v1/tools/tts`          | 语音合成                                   | 原样透传（二进制音频） |
+| POST   | `/deepseek/v1/tools/asr`          | 语音识别（multipart）                      | 原样透传（JSON）       |
+| GET    | `/api/models`                     | AI 模型列表（`ai_models.json`）          | 统一结构               |
+| GET    | `/api/models/mirrors`             | 模型镜像列表（`ai_model_mirrors.json`）  | 统一结构               |
+| GET    | `/api/models/required-resources`  | 必选资源（`ai_required_resources.json`） | 统一结构               |
 
 ---
 
@@ -90,19 +92,19 @@ curl http://localhost:3000/health
   会回显请求信息，并返回一段假数据。
 - **请求参数**：
 
-| 位置 | 名称 | 类型 | 必填 | 说明 |
-|------|------|------|------|------|
-| Query | 任意 | string | 否 | 任意查询参数，原样回显到 `data.echo.query` |
+| 位置  | 名称 | 类型   | 必填 | 说明                                         |
+| ----- | ---- | ------ | ---- | -------------------------------------------- |
+| Query | 任意 | string | 否   | 任意查询参数，原样回显到 `data.echo.query` |
 
 - **响应字段**：
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `data.message` | string | 固定为 `pong` |
-| `data.serverTime` | string | 服务器当前时间（ISO 8601） |
-| `data.env` | string | 运行环境（`development` 等） |
-| `data.echo` | object | 回显：`{ method, path, query }` |
-| `data.sample` | array | 假数据示例 |
+| 字段                | 类型   | 说明                              |
+| ------------------- | ------ | --------------------------------- |
+| `data.message`    | string | 固定为 `pong`                   |
+| `data.serverTime` | string | 服务器当前时间（ISO 8601）        |
+| `data.env`        | string | 运行环境（`development` 等）    |
+| `data.echo`       | object | 回显：`{ method, path, query }` |
+| `data.sample`     | array  | 假数据示例                        |
 
 - **响应示例**（`GET /api/test/ping?foo=bar`）：
 
@@ -135,15 +137,48 @@ curl "http://localhost:3000/api/test/ping?foo=bar"
 
 ---
 
-### 3.3 模型元数据（预留，未实现）
+### 3.3 AI 模型元数据
 
-- **方法与路径**：`GET /api/models`
-- **作用**：规划用于返回 AI 模型元数据（读取仓库 `ai/*.json`）。
-- **状态**：**当前未实现**，访问会返回 404。
-- **响应（当前）**：
+读取 `proxy/resources/jsons` 下的静态 JSON。各接口返回文件的顶层 `data` 字段，
+再套用统一响应结构（`{ code, message, data }`）。
+
+| 方法与路径                             | 数据来源                       | `data` 类型                                                                                                        |
+| -------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/models`                    | `ai_models.json`             | 模型对象数组                                                                                                         |
+| `GET /api/models/mirrors`            | `ai_model_mirrors.json`      | 镜像对象数组（`id`、`descriptionZh`、`mirrorUrl`、`device`）                                                 |
+| `GET /api/models/required-resources` | `ai_required_resources.json` | 对象（`models` 数组，含 `isRequired`、`version`、`requiredAppVersion`、`changelogZh`、`changelogEn` 等） |
+
+示例：
+
+```bash
+curl http://localhost:3000/api/models
+curl http://localhost:3000/api/models/mirrors
+curl http://localhost:3000/api/models/required-resources
+```
+
+响应示例：
 
 ```json
-{ "code": 404, "message": "Not found: GET /api/models", "data": null }
+{
+  "code": 200,
+  "message": "",
+  "data": [
+    {
+      "id": "hunyuan-1.8b-instruct-q4",
+      "name": "Hunyuan 1.8B Instruct",
+      "sizeBytes": 1133084864,
+      "downloadUrl": "https://modelscope.cn/...",
+      "format": "GGUF",
+      "quantization": "Q4_K_M",
+      "parametersB": 1.8,
+      "maxContextLength": 262144,
+      "capabilities": ["chat", "instruct"],
+      "family": "hunyuan",
+      "descriptionZh": "腾讯出品的紧凑模型，中文对话能力扎实",
+      "device": "low"
+    }
+  ]
+}
 ```
 
 ---
@@ -159,20 +194,20 @@ curl "http://localhost:3000/api/test/ping?foo=bar"
 
 #### 路径参数
 
-| 名称 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `provider` | string | 是 | 平台标识，目前支持 `deepseek` |
-| `rest` | string | 是 | 上游相对路径，拼接到该平台 `baseUrl` 之后 |
+| 名称         | 类型   | 必填 | 说明                                        |
+| ------------ | ------ | ---- | ------------------------------------------- |
+| `provider` | string | 是   | 平台标识，目前支持 `deepseek`             |
+| `rest`     | string | 是   | 上游相对路径，拼接到该平台 `baseUrl` 之后 |
 
 > 上游地址 = 平台 `baseUrl` + `rest`
 > 例：`provider=deepseek`、`rest=models` → `https://api.deepseek.com/models`
 
 #### 其他请求参数
 
-| 位置 | 名称 | 类型 | 必填 | 说明 |
-|------|------|------|------|------|
-| Query | 任意 | string | 否 | 原样拼接到上游 URL 的查询串 |
-| Body | 任意 JSON | object | 否 | POST/PUT 等方法的请求体，原样作为上游请求体 |
+| 位置  | 名称      | 类型   | 必填 | 说明                                        |
+| ----- | --------- | ------ | ---- | ------------------------------------------- |
+| Query | 任意      | string | 否   | 原样拼接到上游 URL 的查询串                 |
+| Body  | 任意 JSON | object | 否   | POST/PUT 等方法的请求体，原样作为上游请求体 |
 
 > **鉴权**：服务端会按平台配置自动注入 `Authorization: Bearer <API_KEY>`
 > （DeepSeek 的 key 来自 `.env` 的 `DEEPSEEK_API_KEY`），客户端无需也不能自行传上游 key。
@@ -216,10 +251,10 @@ curl -X POST http://localhost:3000/api/proxy/deepseek/chat/completions \
 
 #### 错误响应（此类错误仍使用统一结构）
 
-| 场景 | HTTP | 响应 |
-|------|------|------|
-| 未知平台标识 | 404 | `{ "code": 404, "message": "未知的提供方: xxx", "data": null }` |
-| 上游网络失败 / 超时 | 502 | `{ "code": 502, "message": "[deepseek] 上游请求失败: ...", "data": null }` |
+| 场景                | HTTP | 响应                                                                         |
+| ------------------- | ---- | ---------------------------------------------------------------------------- |
+| 未知平台标识        | 404  | `{ "code": 404, "message": "未知的提供方: xxx", "data": null }`            |
+| 上游网络失败 / 超时 | 502  | `{ "code": 502, "message": "[deepseek] 上游请求失败: ...", "data": null }` |
 
 > 说明：当上游**正常返回**（包括 4xx/5xx）时，属于「原样透传」，不会套用统一结构；
 > 只有「未知平台」「连不上上游」这类代理自身错误才返回统一结构。
@@ -231,7 +266,7 @@ curl -X POST http://localhost:3000/api/proxy/deepseek/chat/completions \
 与 DeepSeek 官方 `POST /chat/completions` **1:1 对应**：请求体、响应（普通 JSON / SSE 流式）
 完全一致，可直接参考官方文档中的 `CreateChatCompletionRequest` / `CreateChatCompletionResponse`。
 
-- **方法与路径**：`POST /chat/completions`（本服务根路径，镜像官方路径）
+- **方法与路径**：`POST /deepseek/chat/completions`（本服务 `/deepseek` 前缀，镜像官方路径）
 - **转发目标**：`https://api.deepseek.com/chat/completions`
 - **鉴权**：服务端自动注入 `Authorization: Bearer <DEEPSEEK_API_KEY>`，客户端无需传 key。
 - **请求体**：与官方完全一致（`model`、`messages` 必填；`stream`、`temperature`、`tools`、
@@ -242,12 +277,12 @@ curl -X POST http://localhost:3000/api/proxy/deepseek/chat/completions \
   - **不套用** `{ code, message, data }`。
 
 > 等价写法：`POST /api/proxy/deepseek/chat/completions`（通用转发路由）行为完全相同。
-> 用 OpenAI 兼容 SDK 时，把 `base_url` 设为 `http://<host>:3000` 即可。
+> 用 OpenAI 兼容 SDK 时，把 `base_url` 设为 `http://<host>:3000/deepseek` 即可。
 
 ### 示例：非流式
 
 ```bash
-curl http://localhost:3000/chat/completions \
+curl http://localhost:3000/deepseek/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "deepseek-flash",
@@ -282,7 +317,7 @@ curl http://localhost:3000/chat/completions \
 ### 示例：流式
 
 ```bash
-curl -N http://localhost:3000/chat/completions \
+curl -N http://localhost:3000/deepseek/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
     "model": "deepseek-flash",
@@ -315,7 +350,7 @@ data: [DONE]
 
 ### 6.1 Responses API
 
-- **方法与路径**：`POST /responses`
+- **方法与路径**：`POST /deepseek/responses`
 - **转发目标**：`https://api.deepseek.com/responses`
 - **请求体**：与官方 `CreateResponseRequest` 一致（`model` 必填；`input` / `instructions`
   至少一个；`tools`、`reasoning`、`stream`、`text`、`safety_check` 等原样透传）。
@@ -325,25 +360,25 @@ data: [DONE]
     `response.completed` / `response.incomplete` / `response.failed` 结束。
 
 ```bash
-curl http://localhost:3000/responses \
+curl http://localhost:3000/deepseek/responses \
   -H "Content-Type: application/json" \
   -d '{"model": "deepseek-flash", "input": "Say hello."}'
 ```
 
 ### 6.2 Messages API（Anthropic 兼容）
 
-- **方法与路径**：`POST /anthropic/v1/messages`
+- **方法与路径**：`POST /deepseek/anthropic/v1/messages`
 - **转发目标**：`https://api.deepseek.com/anthropic/v1/messages`
 - **请求体 / 响应**：与官方 `message` 对象一致；`stream: true` 时为 SSE
   （`message_start` → `content_block_delta` → `message_delta` → `message_stop`）。
 - **鉴权**：服务端以 `Authorization: Bearer <DEEPSEEK_API_KEY>` 注入；客户端的
   `x-api-key` 不会透传（官方两者都接受）。
 - **SDK**：使用 Anthropic SDK 时把 `ANTHROPIC_BASE_URL` 设为
-  `http://<host>:3000/anthropic` 即可。
+  `http://<host>:3000/deepseek/anthropic` 即可。
 
 ### 6.3 FIM 补全（Beta）
 
-- **方法与路径**：`POST /beta/completions`
+- **方法与路径**：`POST /deepseek/beta/completions`
 - **转发目标**：`https://api.deepseek.com/beta/completions`
 - **请求体**：`model`、`prompt` 必填；`echo`、`suffix`、`max_tokens`、`stream`、
   `logprobs` 等原样透传。
@@ -355,19 +390,19 @@ curl http://localhost:3000/responses \
 
 ### 7.1 获取模型列表
 
-- **方法与路径**：`GET /models`
+- **方法与路径**：`GET /deepseek/models`
 - **转发目标**：`https://api.deepseek.com/models`
 - **响应**：`{ "object": "list", "data": [ { "id": "...", "object": "model", "owned_by": "..." } ] }`（原样）。
 - **等价写法**：`GET /api/proxy/deepseek/models`。
 
 ### 7.2 查询账户余额
 
-- **方法与路径**：`GET /user/balance`
+- **方法与路径**：`GET /deepseek/user/balance`
 - **转发目标**：`https://api.deepseek.com/user/balance`
 - **响应**：`{ "is_available": true, "balance_infos": [ { "currency": "CNY", "total_balance": "...", "granted_balance": "...", "topped_up_balance": "..." } ] }`（原样）。
 
 ```bash
-curl http://localhost:3000/user/balance
+curl http://localhost:3000/deepseek/user/balance
 ```
 
 ---
@@ -379,59 +414,59 @@ curl http://localhost:3000/user/balance
 
 ### 8.1 Files API
 
-| 方法 | 本服务路径 | 转发目标 | 请求体 / 参数 |
-|------|------------|----------|---------------|
-| POST | `/files` | `/files` | `multipart/form-data`：`purpose`、`file`，可选 `expires_after[anchor]` / `expires_after[seconds]` |
-| GET | `/files` | `/files` | Query：`after`、`limit`、`order`、`purpose` |
-| GET | `/files/:fileId` | `/files/:fileId` | 路径参数 `fileId` |
-| DELETE | `/files/:fileId` | `/files/:fileId` | 路径参数 `fileId` |
+| 方法   | 本服务路径                  | 转发目标           | 请求体 / 参数                                                                                               |
+| ------ | --------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| POST   | `/deepseek/files`         | `/files`         | `multipart/form-data`：`purpose`、`file`，可选 `expires_after[anchor]` / `expires_after[seconds]` |
+| GET    | `/deepseek/files`         | `/files`         | Query：`after`、`limit`、`order`、`purpose`                                                         |
+| GET    | `/deepseek/files/:fileId` | `/files/:fileId` | 路径参数 `fileId`                                                                                         |
+| DELETE | `/deepseek/files/:fileId` | `/files/:fileId` | 路径参数 `fileId`                                                                                         |
 
 ```bash
 # 上传
-curl http://localhost:3000/files \
+curl http://localhost:3000/deepseek/files \
   -F purpose=user_data \
   -F file=@./demo.pdf
 
 # 列出 / 查询 / 删除
-curl "http://localhost:3000/files?limit=10&order=desc"
-curl http://localhost:3000/files/file-api-xxxx
-curl -X DELETE http://localhost:3000/files/file-api-xxxx
+curl "http://localhost:3000/deepseek/files?limit=10&order=desc"
+curl http://localhost:3000/deepseek/files/file-api-xxxx
+curl -X DELETE http://localhost:3000/deepseek/files/file-api-xxxx
 ```
 
 ### 8.2 工具
 
-| 方法 | 本服务路径 | 转发目标 | 请求体 | 响应 |
-|------|------------|----------|--------|------|
-| POST | `/v1/tools/search` | `/v1/tools/search` | JSON：`query` 必填，`count`、`need_content`、`localization` 等 | JSON |
-| POST | `/v1/tools/fetch` | `/v1/tools/fetch` | JSON：`url` 必填 | JSON |
-| POST | `/v1/tools/ocr` | `/v1/tools/ocr` | `multipart/form-data`：`file`、`purpose` | JSON |
-| POST | `/v1/tools/tts` | `/v1/tools/tts` | JSON：`text` 必填，`voice_id`、`format`、`filter_markdown` | 二进制音频（`audio/wav` / `audio/pcm`） |
-| POST | `/v1/tools/asr` | `/v1/tools/asr` | `multipart/form-data`：`file` | JSON |
+| 方法 | 本服务路径                    | 转发目标             | 请求体                                                                 | 响应                                        |
+| ---- | ----------------------------- | -------------------- | ---------------------------------------------------------------------- | ------------------------------------------- |
+| POST | `/deepseek/v1/tools/search` | `/v1/tools/search` | JSON：`query` 必填，`count`、`need_content`、`localization` 等 | JSON                                        |
+| POST | `/deepseek/v1/tools/fetch`  | `/v1/tools/fetch`  | JSON：`url` 必填                                                     | JSON                                        |
+| POST | `/deepseek/v1/tools/ocr`    | `/v1/tools/ocr`    | `multipart/form-data`：`file`、`purpose`                         | JSON                                        |
+| POST | `/deepseek/v1/tools/tts`    | `/v1/tools/tts`    | JSON：`text` 必填，`voice_id`、`format`、`filter_markdown`     | 二进制音频（`audio/wav` / `audio/pcm`） |
+| POST | `/deepseek/v1/tools/asr`    | `/v1/tools/asr`    | `multipart/form-data`：`file`                                      | JSON                                        |
 
 ```bash
 # 网页搜索
-curl http://localhost:3000/v1/tools/search \
+curl http://localhost:3000/deepseek/v1/tools/search \
   -H "Content-Type: application/json" \
   -d '{"query": "DeepSeek API", "count": 5}'
 
 # 网页抓取
-curl http://localhost:3000/v1/tools/fetch \
+curl http://localhost:3000/deepseek/v1/tools/fetch \
   -H "Content-Type: application/json" \
   -d '{"url": "https://api-docs.deepseek.com/"}'
 
 # OCR
-curl http://localhost:3000/v1/tools/ocr \
+curl http://localhost:3000/deepseek/v1/tools/ocr \
   -F purpose=text_recognition \
   -F file=@./scan.png
 
 # 语音合成（响应为音频二进制）
-curl http://localhost:3000/v1/tools/tts \
+curl http://localhost:3000/deepseek/v1/tools/tts \
   -H "Content-Type: application/json" \
   -d '{"text": "你好，世界", "voice_id": "stella", "format": "wav"}' \
   -o out.wav
 
 # 语音识别
-curl http://localhost:3000/v1/tools/asr \
+curl http://localhost:3000/deepseek/v1/tools/asr \
   -F file=@./speech.wav
 ```
 

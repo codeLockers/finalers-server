@@ -78,7 +78,7 @@ test('JSON 接口 1:1 转发到官方路径并原样回传响应', async (t) => 
   for (const { method, path, body } of JSON_CASES) {
     calls.length = 0;
 
-    const res = await originalFetch(`${base}${path}`, {
+    const res = await originalFetch(`${base}/deepseek${path}`, {
       method,
       headers: body ? { 'content-type': 'application/json; charset=utf-8' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
@@ -114,7 +114,7 @@ test('multipart 接口保留原始字节与 boundary 透传', async (t) => {
   for (const { path } of MULTIPART_CASES) {
     calls.length = 0;
 
-    const res = await originalFetch(`${base}${path}`, {
+    const res = await originalFetch(`${base}/deepseek${path}`, {
       method: 'POST',
       headers: { 'content-type': `multipart/form-data; boundary=${boundary}` },
       body,

@@ -7,11 +7,14 @@ const asyncHandler = require('../middlewares/async-handler');
 const config = require('../config');
 
 /**
- * DeepSeek 官方 API 1:1 镜像。
+ * DeepSeek 官方 API 1:1 镜像，挂载在 `/deepseek` 前缀下。
  *
  * 每个路由都原样转发到 `https://api.deepseek.com<上游路径>`：
  * 状态码 / 响应头 / 响应体（含 SSE 与二进制音频）原样透传，
  * 鉴权由服务端注入 `Authorization: Bearer <DEEPSEEK_API_KEY>`，客户端无需传 key。
+ *
+ * 例如：本服务 `POST /deepseek/chat/completions` -> 上游 `POST /chat/completions`。
+ * 按平台区分前缀，便于后续接入 OpenAI 等其他提供方。
  *
  * 上游路径以官方文档为准：https://api-docs.deepseek.com/
  */
