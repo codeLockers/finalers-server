@@ -18,6 +18,12 @@ const config = {
     apiKey: process.env.DEEPSEEK_API_KEY || '',
     baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
   },
+
+  log: {
+    level: process.env.LOG_LEVEL || 'info', // debug | info | warn | error
+    toFile: process.env.LOG_TO_FILE !== 'false', // 默认写文件
+    dir: process.env.LOG_DIR || 'logs', // 相对于启动目录
+  },
 };
 
 module.exports = config;

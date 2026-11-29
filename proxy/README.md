@@ -42,6 +42,17 @@ business logic; services never touch `req`/`res`.
 
 > 当前 `BaseProvider.forward()` 为 TODO（返回 501），真正的上游转发逻辑待实现。
 
+## 日志
+
+- 分级日志：`debug < info < warn < error`，由 `.env` 的 `LOG_LEVEL` 控制（默认 `info`）。
+- 双输出：控制台（人类可读）+ 文件（JSON Lines），文件按天滚动到 `logs/app-YYYY-MM-DD.log`。
+  `LOG_TO_FILE=false` 可关闭文件输出，`LOG_DIR` 可改目录。
+- 请求关联：每个请求分配 `X-Request-Id`（客户端可自带），同一请求的访问日志 / 错误日志都带 `requestId`。
+- 访问日志：记录方法、路径、状态码、耗时、IP、UA；按状态码分级（5xx→error，4xx→warn）。
+- 错误日志：`error-handler` 记录错误消息、请求上下文与堆栈；`uncaughtException` / `unhandledRejection` 也有兜底日志。
+
+> 排查示例：`grep '"requestId":"<id>"' logs/app-*.log` 即可拉出某个请求的全部日志。
+
 ## Scripts
 
 | command        | description                          |

@@ -24,6 +24,14 @@ async function forward(req, res) {
     body: req.body,
   });
 
+  // 调试日志：记录本次转发到的上游与状态（LOG_LEVEL=debug 时可见）
+  req.log?.debug('转发上游请求', {
+    provider: req.params.provider,
+    method: req.method,
+    path,
+    upstreamStatus: upstream.status,
+  });
+
   // 原样回传状态码
   res.status(upstream.status);
 

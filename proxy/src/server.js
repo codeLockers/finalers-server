@@ -23,14 +23,34 @@ const server = app.listen(config.port, () => {
   } else {
     logger.warn('未检测到局域网 IPv4 地址');
   }
+
+  logger.info(
+    `日志级别: ${config.log.level}，写文件: ${
+      config.log.toFile ? config.log.dir : '关闭'
+    }`,
+  );
 });
 
-function shutdown(signal) {
-  logger.info(`Received ${signal}, shutting down...`);
-  server.close(() => process.exit(0));
+function shutdown(signal, exitCode = 0) {
+  logger.info(`收到 ${signal}，正在关闭服务...`);
+  server.close(() => process.exit(exitCode));
+  // 兜底：5s 内未正常关闭则强制退出
+  setTimeout(() => process.exit(exitCode), 5000).unref();
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+// 兜底日志：未捕获的异常 / 未处理的 Promise 拒绝
+process.on('unhandledRejection', (reason) => {
+  logger.error('未处理的 Promise 拒绝', {
+    reason: reason instanceof Error ? reason.stack : String(reason),
+  });
+});
+
+process.on('uncaughtException', (err) => {
+  logger.error('未捕获异常', { stack: err.stack });
+  shutdown('uncaughtException', 1);
+});
 
 module.exports = server;

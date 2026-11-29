@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 
 const routes = require('./routes');
+const requestId = require('./middlewares/request-id');
 const requestLogger = require('./middlewares/request-logger');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
@@ -22,6 +23,7 @@ function createApp() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true }));
+  app.use(requestId);
   app.use(requestLogger);
 
   // Health check
