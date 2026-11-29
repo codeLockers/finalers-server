@@ -7,6 +7,7 @@ const routes = require('./routes');
 const requestLogger = require('./middlewares/request-logger');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
+const { success } = require('./utils/response');
 
 /**
  * Build and configure the Express application.
@@ -24,7 +25,7 @@ function createApp() {
   app.use(requestLogger);
 
   // Health check
-  app.get('/health', (req, res) => res.json({ status: 'ok' }));
+  app.get('/health', (req, res) => res.json(success({ status: 'ok' })));
 
   // Feature routes
   app.use(routes);
