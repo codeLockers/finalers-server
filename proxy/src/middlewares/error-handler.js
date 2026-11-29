@@ -15,6 +15,9 @@ module.exports = function errorHandler(err, req, res, next) {
     logger.error(err.stack || err.message);
   }
 
-  const message = status >= 500 ? 'Internal Server Error' : err.message;
+  // 受控的 AppError 消息可透出；未预期的 5xx 统一为通用文案，避免泄露内部细节
+  const isAppError = err.name === 'AppError';
+  const message =
+    status >= 500 && !isAppError ? 'Internal Server Error' : err.message;
   res.status(status).json(fail(status, message));
 };
