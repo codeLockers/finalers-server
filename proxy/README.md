@@ -37,10 +37,11 @@ business logic; services never touch `req`/`res`.
 - `src/providers/index.js` — 注册表，`getProvider(name)` 按标识取实例（未知返回 404）
 - `src/services/forward.service.js` — 与平台无关的转发编排
 - 路由：`ALL /api/proxy/:provider/*rest`（如 `POST /api/proxy/deepseek/chat/completions`）
+- 1:1 镜像：根路径下的 DeepSeek 官方接口，如 `/chat/completions`、`/responses`、
+  `/anthropic/v1/messages`、`/beta/completions`、`/models`、`/user/balance`、
+  `/files`、`/v1/tools/*`（见 [docs/API.md](docs/API.md)）
 
 新增平台：新建 `<name>.provider.js` 继承 `BaseProvider`，在 `providers/index.js` 注册一行即可。
-
-> 当前 `BaseProvider.forward()` 为 TODO（返回 501），真正的上游转发逻辑待实现。
 
 ## 日志
 

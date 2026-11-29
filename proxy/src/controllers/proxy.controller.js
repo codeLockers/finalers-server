@@ -55,19 +55,58 @@ async function forward(req, res) {
 }
 
 /**
+ * 需要原样透传给上游的客户端请求头（鉴权头由 provider 注入，不在此列）。
+ *
+ * - multipart/form-data：必须保留 boundary，否则上游无法解析
+ * - application/json：保留 charset 等参数
+ * - Accept：透传 SSE（text/event-stream）等语义，保持 1:1 行为
+ * - anthropic-beta：Messages / Files API 的兼容开关（如 files-api-2025-04-14）
+ */
+function buildUpstreamHeaders(req) {
+  const headers = {};
+  const contentType = req.headers['content-type'];
+
+  if (
+    contentType &&
+    (contentType.startsWith('multipart/') ||
+      contentType.startsWith('application/json'))
+  ) {
+    headers['Content-Type'] = contentType;
+  }
+
+  if (req.headers.accept) {
+    headers.Accept = req.headers.accept;
+  }
+
+  if (req.headers['anthropic-beta']) {
+    headers['anthropic-beta'] = req.headers['anthropic-beta'];
+  }
+
+  return headers;
+}
+
+/**
  * 生成「固定 provider + 固定上游路径」的转发处理器，
  * 用于 1:1 镜像某个官方接口（如 DeepSeek 的 POST /chat/completions）。
+ *
+ * path 可以是字符串，也可以是 (req) => string，用于路径含参数的接口，
+ * 如 GET /files/:fileId -> `files/${req.params.fileId}`。
  */
 function createForwardHandler(provider, path) {
+  const resolvePath = typeof path === 'function' ? path : () => path;
+
   return async function handler(req, res) {
+    const upstreamPath = resolvePath(req);
+
     const upstream = await forwardService.forward(provider, {
       method: req.method,
-      path,
+      path: upstreamPath,
       query: req.query,
       body: req.body,
+      headers: buildUpstreamHeaders(req),
     });
 
-    pipeUpstream(req, res, upstream, { provider, path });
+    pipeUpstream(req, res, upstream, { provider, path: upstreamPath });
   };
 }
 

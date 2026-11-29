@@ -5,6 +5,16 @@ const { joinUrl } = require('../utils/url');
 
 const DEFAULT_TIMEOUT_MS = 300_000;
 
+/** 可直接作为 fetch body 转发的原始数据（字符串 / Buffer / 字节数组）。 */
+function isRawBody(body) {
+  return (
+    typeof body === 'string' ||
+    Buffer.isBuffer(body) ||
+    body instanceof Uint8Array ||
+    body instanceof ArrayBuffer
+  );
+}
+
 /**
  * 回传给客户端时需要丢弃的响应头：
  * - hop-by-hop 头由本次连接自行管理
@@ -82,15 +92,15 @@ class BaseProvider {
    * 调用方负责把 status / headers / body 原样透传给客户端。
    *
    * @param {string} path 相对路径，如 'models'、'chat/completions'
-   * @param {{ method?: string, query?: object, body?: any }} options
+   * @param {{ method?: string, query?: object, body?: any, headers?: object }} options
    * @returns {Promise<Response>}
    */
-  async forward(path = '', { method = 'POST', query, body } = {}) {
+  async forward(path = '', { method = 'POST', query, body, headers } = {}) {
     const url = this.buildUrl(path, query);
 
     const init = {
       method,
-      headers: this.buildHeaders(),
+      headers: this.buildHeaders(headers),
     };
 
     // 仅在配置了超时（>0）时设置，避免中断长耗时的流式响应
@@ -101,7 +111,8 @@ class BaseProvider {
     const canHaveBody =
       body !== undefined && body !== null && method !== 'GET' && method !== 'HEAD';
     if (canHaveBody) {
-      init.body = typeof body === 'string' ? body : JSON.stringify(body);
+      // 原始字节（如 multipart Buffer）直接透传，其余按 JSON 序列化
+      init.body = isRawBody(body) ? body : JSON.stringify(body);
     }
 
     try {

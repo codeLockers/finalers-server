@@ -14,6 +14,7 @@ const { getProvider } = require('../providers');
  *   path?: string,
  *   query?: object,
  *   body?: any,
+ *   headers?: object,
  * }} upstreamRequest 待转发的上游请求描述
  * @returns {Promise<Response>} 原始上游响应
  */
@@ -24,6 +25,7 @@ async function forward(providerName, upstreamRequest = {}) {
     method: upstreamRequest.method,
     query: upstreamRequest.query,
     body: upstreamRequest.body,
+    headers: upstreamRequest.headers,
   });
 }
 
