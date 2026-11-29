@@ -5,12 +5,39 @@ const forwardService = require('../services/forward.service');
 const BaseProvider = require('../providers/base.provider');
 
 /**
- * 转发控制器：把请求交给 forwardService，拿到原始上游 Response 后
- * 原样回传（状态码 + 响应头 + 响应体），不做任何包装或改写。
- *
- * 路由形态：/api/proxy/:provider/*rest
- *   例：GET /api/proxy/deepseek/models
- *       POST /api/proxy/deepseek/chat/completions
+ * 把上游 Response 原样透传给客户端：状态码 + 响应头 + 响应体。
+ * 响应体以流式管道转发，因此 SSE（text/event-stream）也能逐块透传。
+ */
+function pipeUpstream(req, res, upstream, { provider, path }) {
+  req.log?.debug('转发上游请求', {
+    provider,
+    method: req.method,
+    path,
+    upstreamStatus: upstream.status,
+  });
+
+  res.status(upstream.status);
+
+  upstream.headers.forEach((value, key) => {
+    if (BaseProvider.shouldForwardResponseHeader(key)) {
+      res.setHeader(key, value);
+    }
+  });
+
+  if (!upstream.body) {
+    res.end();
+    return;
+  }
+
+  const bodyStream = Readable.fromWeb(upstream.body);
+  bodyStream.on('error', () => res.destroy());
+  bodyStream.pipe(res);
+}
+
+/**
+ * 通用转发：/api/proxy/:provider/*rest
+ *   GET  /api/proxy/deepseek/models
+ *   POST /api/proxy/deepseek/chat/completions
  */
 async function forward(req, res) {
   // express 5 命名通配段 *rest 是数组（如 ['chat','completions']），需拼回路径
@@ -24,33 +51,24 @@ async function forward(req, res) {
     body: req.body,
   });
 
-  // 调试日志：记录本次转发到的上游与状态（LOG_LEVEL=debug 时可见）
-  req.log?.debug('转发上游请求', {
-    provider: req.params.provider,
-    method: req.method,
-    path,
-    upstreamStatus: upstream.status,
-  });
-
-  // 原样回传状态码
-  res.status(upstream.status);
-
-  // 原样回传响应头（过滤 hop-by-hop 与 fetch 解码后失效的头）
-  upstream.headers.forEach((value, key) => {
-    if (BaseProvider.shouldForwardResponseHeader(key)) {
-      res.setHeader(key, value);
-    }
-  });
-
-  // 原样回传响应体（流式管道，Body 为空时直接结束）
-  if (!upstream.body) {
-    res.end();
-    return;
-  }
-
-  const bodyStream = Readable.fromWeb(upstream.body);
-  bodyStream.on('error', () => res.destroy());
-  bodyStream.pipe(res);
+  pipeUpstream(req, res, upstream, { provider: req.params.provider, path });
 }
 
-module.exports = { forward };
+/**
+ * 生成「固定 provider + 固定上游路径」的转发处理器，
+ * 用于 1:1 镜像某个官方接口（如 DeepSeek 的 POST /chat/completions）。
+ */
+function createForwardHandler(provider, path) {
+  return async function handler(req, res) {
+    const upstream = await forwardService.forward(provider, {
+      method: req.method,
+      path,
+      query: req.query,
+      body: req.body,
+    });
+
+    pipeUpstream(req, res, upstream, { provider, path });
+  };
+}
+
+module.exports = { forward, createForwardHandler };

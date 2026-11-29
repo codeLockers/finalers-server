@@ -42,6 +42,7 @@
 | GET | `/health` | 健康检查 | 统一结构 |
 | GET | `/api/test/ping` | 联调/连通性测试，回显请求 + 假数据 | 统一结构 |
 | ALL | `/api/proxy/:provider/*rest` | 透明转发到上游平台 API（如 DeepSeek） | 原样透传 |
+| POST | `/chat/completions` | DeepSeek 对话补全（1:1 镜像官方） | 原样透传（JSON / SSE） |
 | GET | `/api/models` | 模型元数据（**预留，未实现**） | — |
 
 ---
@@ -210,7 +211,89 @@ curl -X POST http://localhost:3000/api/proxy/deepseek/chat/completions \
 
 ---
 
-## 5. 启动
+## 5. 对话补全（Chat Completions）
+
+与 DeepSeek 官方 `POST /chat/completions` **1:1 对应**：请求体、响应（普通 JSON / SSE 流式）
+完全一致，可直接参考官方文档中的 `CreateChatCompletionRequest` / `CreateChatCompletionResponse`。
+
+- **方法与路径**：`POST /chat/completions`（本服务根路径，镜像官方路径）
+- **转发目标**：`https://api.deepseek.com/chat/completions`
+- **鉴权**：服务端自动注入 `Authorization: Bearer <DEEPSEEK_API_KEY>`，客户端无需传 key。
+- **请求体**：与官方完全一致（`model`、`messages` 必填；`stream`、`temperature`、`tools`、
+  `response_format`、`thinking`、`reasoning_effort` 等可选参数一律原样透传）。
+- **响应**：
+  - `stream` 为 `false` / 省略 → `application/json`，返回 `chat.completion` 对象（原样）。
+  - `stream` 为 `true` → `text/event-stream`，逐块透传，以 `data: [DONE]` 结尾（原样）。
+  - **不套用** `{ code, message, data }`。
+
+> 等价写法：`POST /api/proxy/deepseek/chat/completions`（通用转发路由）行为完全相同。
+> 用 OpenAI 兼容 SDK 时，把 `base_url` 设为 `http://<host>:3000` 即可。
+
+### 示例：非流式
+
+```bash
+curl http://localhost:3000/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-flash",
+    "messages": [{"role": "user", "content": "Say hello."}],
+    "max_tokens": 32,
+    "temperature": 0,
+    "stream": false
+  }'
+```
+
+响应（结构见官方 `CreateChatCompletionResponse`）：
+
+```json
+{
+  "id": "88beaa90-17fd-45fc-939c-2ef75e2d913c",
+  "object": "chat.completion",
+  "created": 1793084842,
+  "model": "deepseek-flash",
+  "choices": [
+    {
+      "index": 0,
+      "message": { "role": "assistant", "content": "Hello! 👋 How can I help you today?" },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": { "prompt_tokens": 7, "completion_tokens": 11, "total_tokens": 18 },
+  "system_fingerprint": "e72d3c7f663d3e1383b00b3884cb4501"
+}
+```
+
+### 示例：流式
+
+```bash
+curl -N http://localhost:3000/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-flash",
+    "messages": [{"role": "user", "content": "Say hello."}],
+    "stream": true
+  }'
+```
+
+返回 `text/event-stream`，每行一个 chunk，最后一行 `data: [DONE]`：
+
+```
+data: {"id":"...","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"...","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}
+
+...
+
+data: [DONE]
+```
+
+> 请求体上限由 `BODY_LIMIT`（默认 `25mb`）控制；上游超时由 `UPSTREAM_TIMEOUT_MS`
+> （默认 `300000`，设为 `0` 表示不超时）控制。
+
+---
+
+## 6. 启动
 
 ```bash
 cd proxy

@@ -13,6 +13,14 @@ const config = {
   env: process.env.NODE_ENV || 'development',
   port: Number.parseInt(process.env.PORT, 10) || 3000,
 
+  // 请求体大小上限（含图片 base64 的对话请求可能较大）
+  bodyLimit: process.env.BODY_LIMIT || '25mb',
+
+  // 上游请求超时（毫秒）；<= 0 表示不设超时（适合长耗时流式生成）
+  upstream: {
+    timeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS ?? 300000),
+  },
+
   // Upstream AI provider (DeepSeek)
   deepseek: {
     apiKey: process.env.DEEPSEEK_API_KEY || '',

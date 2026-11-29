@@ -3,7 +3,9 @@
 const express = require('express');
 const cors = require('cors');
 
+const config = require('./config');
 const routes = require('./routes');
+const chatRoute = require('./routes/chat.route');
 const requestId = require('./middlewares/request-id');
 const requestLogger = require('./middlewares/request-logger');
 const notFound = require('./middlewares/not-found');
@@ -21,8 +23,8 @@ function createApp() {
 
   // Global middleware
   app.use(cors());
-  app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: config.bodyLimit }));
+  app.use(express.urlencoded({ extended: true, limit: config.bodyLimit }));
   app.use(requestId);
   app.use(requestLogger);
 
@@ -30,6 +32,7 @@ function createApp() {
   app.get('/health', (req, res) => res.json(success({ status: 'ok' })));
 
   // Feature routes
+  app.use(chatRoute); // POST /chat/completions（1:1 镜像 DeepSeek）
   app.use(routes);
 
   // 404 + centralized error handling (must be registered last)

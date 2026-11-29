@@ -16,6 +16,7 @@ class DeepSeekProvider extends BaseProvider {
       name: 'deepseek',
       baseUrl: config.deepseek.baseUrl,
       apiKey: config.deepseek.apiKey,
+      timeoutMs: config.upstream.timeoutMs,
     });
   }
 

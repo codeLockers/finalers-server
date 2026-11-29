@@ -3,7 +3,7 @@
 const AppError = require('../utils/app-error');
 const { joinUrl } = require('../utils/url');
 
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 300_000;
 
 /**
  * 回传给客户端时需要丢弃的响应头：
@@ -91,8 +91,12 @@ class BaseProvider {
     const init = {
       method,
       headers: this.buildHeaders(),
-      signal: AbortSignal.timeout(this.timeoutMs),
     };
+
+    // 仅在配置了超时（>0）时设置，避免中断长耗时的流式响应
+    if (this.timeoutMs > 0) {
+      init.signal = AbortSignal.timeout(this.timeoutMs);
+    }
 
     const canHaveBody =
       body !== undefined && body !== null && method !== 'GET' && method !== 'HEAD';
