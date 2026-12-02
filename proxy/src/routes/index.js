@@ -5,6 +5,7 @@ const { ROUTE_PREFIX } = require('../constants');
 const config = require('../config');
 
 const modelsRoute = require('./models.route');
+const fileRoute = require('./file.route');
 const proxyRoute = require('./proxy.route');
 const testRoute = require('./test.route');
 
@@ -16,6 +17,7 @@ const testRoute = require('./test.route');
 const router = Router();
 
 router.use(`${ROUTE_PREFIX}/models`, modelsRoute);
+router.use(`${ROUTE_PREFIX}/files`, fileRoute);
 if (config.rawProxy.enabled) {
   router.use(`${ROUTE_PREFIX}/proxy`, proxyRoute);
 }

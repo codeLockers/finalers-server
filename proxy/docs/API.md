@@ -46,6 +46,7 @@ JSON / SSE 响应补充 `provider` 字段，错误统一为 `{ error: { ... } }`
 | GET                 | `/api/models`                      | AI 模型列表（`ai_models.json`）                           | 统一结构               |
 | GET                 | `/api/models/mirrors`              | 模型镜像列表（`ai_model_mirrors.json`）                   | 统一结构               |
 | GET                 | `/api/models/required-resources`   | 必选资源（`ai_required_resources.json`）                  | 统一结构               |
+| GET                 | `/api/files/:name`                 | 下载 `resources/models` 下的文件（支持 Range 断点续传）    | 文件流（二进制）       |
 | POST                | `/v1/chat/completions`             | 统一对话补全                                                | 归一化（JSON / SSE + provider） |
 | POST                | `/v1/responses`                    | 统一 Responses API                                          | 归一化（JSON / SSE + provider） |
 | POST                | `/v1/messages`                     | 统一 Messages API（Anthropic 兼容）                         | 归一化（JSON / SSE + provider） |
@@ -178,6 +179,49 @@ curl http://localhost:3000/api/models/required-resources
   ]
 }
 ```
+
+---
+
+### 3.4 文件下载（支持断点续传）
+
+- **方法与路径**：`GET /api/files/:name`（同时支持 `HEAD`）
+- **作用**：下载 `proxy/resources/models` 下的文件（如 `finalers_mobile.ftz`），
+  支持标准 HTTP 断点续传。
+- **路径参数**：
+
+| 名称     | 类型   | 必填 | 说明                                       |
+| -------- | ------ | ---- | ------------------------------------------ |
+| `name` | string | 是   | 文件名，仅允许 `A-Za-z0-9._-`，禁止路径穿越 |
+
+#### 断点续传
+
+服务端返回 `Accept-Ranges: bytes` 并支持 `Range` 请求：
+
+| 请求                                | 响应                                                        |
+| ----------------------------------- | ----------------------------------------------------------- |
+| 首次下载（无 `Range`）            | `200 OK`，`Content-Length` 为文件大小                       |
+| 中断后续传 `Range: bytes=1024-`   | `206 Partial Content`，`Content-Range: bytes 1024-<末字节>/<总长>` |
+| 区间越界/非法                     | `416 Range Not Satisfiable`，`Content-Range: bytes */<总长>` |
+
+同时支持 `If-Range` / `If-None-Match` / `If-Modified-Since` 条件请求
+（响应带 `ETag`、`Last-Modified`）：文件未变化时返回 `304`；续传时若文件已变化，
+可通过 `If-Range` 回退为 `200` 全量下载。
+
+示例（完整下载）：
+
+```bash
+curl -O -J http://localhost:3000/api/files/finalers_mobile.ftz
+```
+
+示例（断点续传，先下 1KB 再从 1KB 处续传）：
+
+```bash
+curl -r 0-1023 -o part1 http://localhost:3000/api/files/finalers_mobile.ftz
+curl -r 1024- -o part2 http://localhost:3000/api/files/finalers_mobile.ftz
+cat part1 part2 > finalers_mobile.ftz
+```
+
+> 错误响应沿用统一结构：文件不存在返回 `404`，非法文件名返回 `400`。
 
 ---
 
