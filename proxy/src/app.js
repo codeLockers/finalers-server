@@ -42,4 +42,14 @@ function createApp() {
   return app;
 }
 
+// 防呆：src/app.js 只构建 Express 应用、不绑定端口。
+// 直接 `node src/app.js` 会立刻退出且看不到任何服务日志，这里显式提示正确的入口。
+if (require.main === module) {
+  console.error(
+    'src/app.js 只是 Express 应用工厂，不会监听端口。\n' +
+      '请使用 `npm start` 或 `node src/server.js` 启动服务。',
+  );
+  process.exit(1);
+}
+
 module.exports = createApp;
