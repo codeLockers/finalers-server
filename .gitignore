@@ -19,6 +19,7 @@ npm-shrinkwrap.json.bak
 .env
 .env.*
 !.env.example
+release.json
 *.pem
 *.key
 *.p12

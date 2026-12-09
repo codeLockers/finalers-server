@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon",
-    "test": "node --test"
+    "test": "node --test",
+    "release": "node scripts/release-info.js"
   },
   "keywords": [],
   "author": "",
