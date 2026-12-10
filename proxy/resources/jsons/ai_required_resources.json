@@ -17,7 +17,7 @@
         "descriptionZh": "自训练的端侧 fastText 意图分类模型（accounting / unknown 二分类），乘积量化后仅 0.55 MB，纯 CPU 离线推理",
         "device": "low",
         "isRequired": true,
-        "version": "0.0.2",
+        "version": "0.0.3",
         "requiredAppVersion": "2.0.0",
         "changelogZh": "• 更新端侧 fastText 意图分类模型（accounting / unknown 二分类）\n• 保持 0.55 MB 体积，乘积量化（dsub=2），纯 CPU 离线推理\n• 适配客户端 2.0.0 的必装资源与版本校验",
         "changelogEn": "• Updated on-device fastText intent classifier (accounting / unknown, 2-class)\n• Keeps the 0.55 MB footprint via product quantization (dsub=2), pure CPU offline inference\n• Aligned with app 2.0.0 required-resource and version checks"
